@@ -5,8 +5,11 @@ RUN := uv run
 
 # Requirements management
 venv init:
-	uv venv .venv
+	uv venv --prompt erdtree --clear .venv
 	uv sync
+
+clean:
+	rm -rf .venv .ruff_cache dist
 
 # App management
 run:
