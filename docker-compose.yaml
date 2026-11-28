@@ -1,6 +1,43 @@
+x-postgres-env: &postgres-env
+  POSTGRES_USER: ${POSTGRES_USER:-erdtree}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-erdtree}
+  POSTGRES_DB: ${POSTGRES_DB:-erdtree}
+
 services:
+  db:
+    image: postgres:16-alpine
+    environment: *postgres-env
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-erdtree} -d ${POSTGRES_DB:-erdtree}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  db_test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: erdtree
+      POSTGRES_PASSWORD: erdtree
+      POSTGRES_DB: erdtree_test
+    ports:
+      - "5433:5432"
+
   backend:
     build: .
     ports:
       - "8000:8000"
-    command: ["make", "run"]
+    environment:
+      <<: *postgres-env
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-dev-secret-change-me}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
