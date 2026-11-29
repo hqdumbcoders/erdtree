@@ -91,10 +91,10 @@ example are in [`docs/entities/product.md`](docs/entities/product.md).
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/v1/product` | Create a Product for the current Master |
-| `GET` | `/api/v1/product/{product_id}` | Read an owned Product |
-| `PUT` | `/api/v1/product/{product_id}` | Partially update an owned Product |
-| `DELETE` | `/api/v1/product/{product_id}` | Soft-delete an owned Product |
+| `POST` | `/api/v1/products` | Create a Product for the current Master |
+| `GET` | `/api/v1/products/{product_id}` | Read an owned Product |
+| `PUT` | `/api/v1/products/{product_id}` | Partially update an owned Product |
+| `DELETE` | `/api/v1/products/{product_id}` | Soft-delete an owned Product |
 
 ## Dependencies and code
 

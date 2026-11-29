@@ -9,7 +9,7 @@ from app.models.product import Product
 from app.schemas.product import ProductCreate, ProductResponse, ProductUpdate
 from app.services.product import ProductService
 
-router = APIRouter(prefix="/product", tags=["product"])
+router = APIRouter(prefix="/products", tags=["products"])
 
 MasterId = Annotated[uuid.UUID, Depends(get_current_master_id)]
 Service = Annotated[ProductService, Depends(get_product_service)]

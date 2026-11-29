@@ -22,7 +22,7 @@ def create_product(
     **overrides,
 ) -> dict:
     response = client.post(
-        "/api/v1/product",
+        "/api/v1/products",
         json={**PRODUCT_PAYLOAD, **overrides},
         headers=headers,
     )
@@ -36,7 +36,7 @@ def test_create_product_returns_created_product(
     auth_headers,
 ) -> None:
     response = client.post(
-        "/api/v1/product",
+        "/api/v1/products",
         json=PRODUCT_PAYLOAD,
         headers=auth_headers(master_id),
     )
@@ -63,7 +63,7 @@ def test_create_rejects_owner_and_internal_fields(
     forbidden_field: str,
 ) -> None:
     response = client.post(
-        "/api/v1/product",
+        "/api/v1/products",
         json={**PRODUCT_PAYLOAD, forbidden_field: str(uuid.uuid4())},
         headers=auth_headers(master_id),
     )
@@ -91,7 +91,7 @@ def test_create_rejects_invalid_payload(
     payload: dict,
 ) -> None:
     response = client.post(
-        "/api/v1/product",
+        "/api/v1/products",
         json=payload,
         headers=auth_headers(master_id),
     )
@@ -105,7 +105,7 @@ def test_create_accepts_boundary_values(
     auth_headers,
 ) -> None:
     response = client.post(
-        "/api/v1/product",
+        "/api/v1/products",
         json={**PRODUCT_PAYLOAD, "duration": 1, "price": 0},
         headers=auth_headers(master_id),
     )
@@ -121,7 +121,7 @@ def test_get_own_product(
     product = create_product(client, auth_headers(master_id))
 
     response = client.get(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         headers=auth_headers(master_id),
     )
 
@@ -138,7 +138,7 @@ def test_other_master_cannot_read_product(
     product = create_product(client, auth_headers(master_id))
 
     response = client.get(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         headers=auth_headers(other_master_id),
     )
 
@@ -153,7 +153,7 @@ def test_update_product_partially(
     product = create_product(client, auth_headers(master_id))
 
     response = client.put(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         json={"label": "Физика", "duration": 90},
         headers=auth_headers(master_id),
     )
@@ -174,7 +174,7 @@ def test_update_rejects_empty_body(
     product = create_product(client, auth_headers(master_id))
 
     response = client.put(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         json={},
         headers=auth_headers(master_id),
     )
@@ -203,7 +203,7 @@ def test_update_rejects_invalid_payload(
     product = create_product(client, auth_headers(master_id))
 
     response = client.put(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         json=payload,
         headers=auth_headers(master_id),
     )
@@ -219,7 +219,7 @@ def test_update_accepts_boundary_values(
     product = create_product(client, auth_headers(master_id))
 
     response = client.put(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         json={"duration": 1, "price": 0},
         headers=auth_headers(master_id),
     )
@@ -239,7 +239,7 @@ def test_update_rejects_explicit_null(
     product = create_product(client, auth_headers(master_id))
 
     response = client.put(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         json={field: None},
         headers=auth_headers(master_id),
     )
@@ -255,7 +255,7 @@ def test_update_can_clear_description(
     product = create_product(client, auth_headers(master_id))
 
     response = client.put(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         json={"description": None},
         headers=auth_headers(master_id),
     )
@@ -277,7 +277,7 @@ def test_update_rejects_owner_and_internal_fields(
     product = create_product(client, auth_headers(master_id))
 
     response = client.put(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         json={forbidden_field: str(uuid.uuid4())},
         headers=auth_headers(master_id),
     )
@@ -285,7 +285,7 @@ def test_update_rejects_owner_and_internal_fields(
     assert response.status_code == 422
 
     read_response = client.get(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         headers=auth_headers(master_id),
     )
     assert read_response.json()["master_id"] == str(master_id)
@@ -300,7 +300,7 @@ def test_other_master_cannot_update_product(
     product = create_product(client, auth_headers(master_id))
 
     response = client.put(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         json={"price": 1},
         headers=auth_headers(other_master_id),
     )
@@ -317,14 +317,14 @@ def test_delete_soft_deletes_and_hides_product(
     product = create_product(client, auth_headers(master_id))
 
     response = client.delete(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         headers=auth_headers(master_id),
     )
 
     assert response.status_code == 204
 
     read_response = client.get(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         headers=auth_headers(master_id),
     )
     assert read_response.status_code == 404
@@ -345,7 +345,7 @@ def test_other_master_cannot_delete_product(
     product = create_product(client, auth_headers(master_id))
 
     response = client.delete(
-        f"/api/v1/product/{product['external_id']}",
+        f"/api/v1/products/{product['external_id']}",
         headers=auth_headers(other_master_id),
     )
 
@@ -358,7 +358,7 @@ def test_unknown_product_returns_404(
     auth_headers,
 ) -> None:
     response = client.get(
-        f"/api/v1/product/{uuid.uuid4()}",
+        f"/api/v1/products/{uuid.uuid4()}",
         headers=auth_headers(master_id),
     )
 
@@ -371,7 +371,7 @@ def test_product_id_must_be_uuid(
     auth_headers,
 ) -> None:
     response = client.get(
-        "/api/v1/product/not-a-uuid",
+        "/api/v1/products/not-a-uuid",
         headers=auth_headers(master_id),
     )
 
@@ -379,7 +379,7 @@ def test_product_id_must_be_uuid(
 
 
 def test_authentication_is_required(client: TestClient) -> None:
-    response = client.post("/api/v1/product", json=PRODUCT_PAYLOAD)
+    response = client.post("/api/v1/products", json=PRODUCT_PAYLOAD)
 
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
@@ -387,7 +387,7 @@ def test_authentication_is_required(client: TestClient) -> None:
 
 def test_invalid_token_is_rejected(client: TestClient) -> None:
     response = client.get(
-        f"/api/v1/product/{uuid.uuid4()}",
+        f"/api/v1/products/{uuid.uuid4()}",
         headers={"Authorization": "Bearer not-a-token"},
     )
 
@@ -402,7 +402,7 @@ def test_expired_token_is_rejected(
     token = access_token(master_id, expired=True)
 
     response = client.get(
-        f"/api/v1/product/{uuid.uuid4()}",
+        f"/api/v1/products/{uuid.uuid4()}",
         headers={"Authorization": f"Bearer {token}"},
     )
 
@@ -417,7 +417,7 @@ def test_refresh_token_is_rejected(
     token = access_token(master_id, token_type="refresh")
 
     response = client.get(
-        f"/api/v1/product/{uuid.uuid4()}",
+        f"/api/v1/products/{uuid.uuid4()}",
         headers={"Authorization": f"Bearer {token}"},
     )
 
@@ -443,7 +443,7 @@ def test_invalid_subject_is_rejected(
         payload["sub"] = subject
 
     response = client.get(
-        f"/api/v1/product/{uuid.uuid4()}",
+        f"/api/v1/products/{uuid.uuid4()}",
         headers={"Authorization": f"Bearer {encode_token(payload)}"},
     )
 
