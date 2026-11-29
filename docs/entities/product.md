@@ -18,7 +18,7 @@ the GLADOS access token `sub` claim and cannot be set in the request body.
 ## Create example
 
 ```sh
-curl -X POST http://localhost:8000/api/v1/product \
+curl -X POST http://localhost:8000/api/v1/products \
   -H "Authorization: Bearer <access_token>" \
   -H "Content-Type: application/json" \
   -d '{"label": "Математика", "duration": 60, "price": 1500}'
