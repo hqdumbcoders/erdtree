@@ -1,6 +1,7 @@
 # Erdtree
 
-Core service for the Slotty platform, responsible for Slots and Products.
+Core service for the Slotty platform, responsible for Slots, Products, and
+Master–Client relationships.
 
 ## Stack
 
@@ -59,6 +60,10 @@ docker compose up --build # use if you need to rebuild image for the service
 - `POSTGRES_HOST` — PostgreSQL host, `localhost` by default
 - `POSTGRES_PORT` — PostgreSQL port, `5432` by default
 - `AUTH_SECRET_KEY` — must match the GLADOS signing secret
+- `GLADOS_BASE_URL` — Glados API address used to verify Client accounts,
+  `http://localhost:8001` by default. It applies to `make run` and the test
+  suite only: inside the `backend` container the address is fixed to
+  `http://host.docker.internal:8001`, because `localhost` there is the container.
 - `TEST_DATABASE_URL` — database used by the test suite
 
 ## Migrations
@@ -95,6 +100,30 @@ example are in [`docs/entities/product.md`](docs/entities/product.md).
 | `GET` | `/api/v1/products/{product_id}` | Read an owned Product |
 | `PUT` | `/api/v1/products/{product_id}` | Partially update an owned Product |
 | `DELETE` | `/api/v1/products/{product_id}` | Soft-delete an owned Product |
+
+### Client
+
+All Client endpoints require a GLADOS access token. Domain rules and request
+examples are in [`docs/entities/client.md`](docs/entities/client.md).
+
+Erdtree verifies the Client account through `GET /api/v1/users/{user_id}` in
+Glados. Glados serves port 8000 by default, which conflicts with Erdtree's own
+port, so start it on 8001 from the Glados repository:
+
+```sh
+cd ../glados
+uv run uvicorn app.main:app --port 8001
+```
+
+`GLADOS_BASE_URL` applies to `make run` and the test suite. The `backend`
+container always reaches the host's port 8001 through `host.docker.internal`;
+that address is fixed in `docker-compose.yaml`, so run Glados on the host rather
+than inside Compose and edit the compose file to point the container elsewhere.
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/v1/clients` | Add a Glados account to the current Master's list |
+| `GET` | `/api/v1/clients` | List the current Master's Clients |
 
 ## Dependencies and code
 
