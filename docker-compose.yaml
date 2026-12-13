@@ -35,6 +35,9 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
       AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-dev-secret-change-me}
+      GLADOS_BASE_URL: http://host.docker.internal:8001
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       db:
         condition: service_healthy
