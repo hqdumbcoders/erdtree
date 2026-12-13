@@ -28,6 +28,7 @@ os.environ["POSTGRES_HOST"] = test_database_url.host or "localhost"
 os.environ["POSTGRES_PORT"] = str(test_database_url.port or 5432)
 os.environ["AUTH_SECRET_KEY"] = "test-secret-key-that-is-long-enough-123"
 
+import httpx
 import jwt
 import pytest
 from alembic.config import Config
@@ -38,6 +39,8 @@ from sqlalchemy.orm import sessionmaker
 from alembic import command
 from app.config import settings
 from app.database import get_db
+from app.dependencies import get_glados_api
+from app.glados import GladosApi
 from app.main import app
 from app.security import ALGORITHM
 
@@ -78,6 +81,7 @@ def alembic_config() -> Config:
 @pytest.fixture(scope="session", autouse=True)
 def migrated_database(alembic_config: Config) -> Config:
     with engine.begin() as connection:
+        connection.execute(text("DROP TABLE IF EXISTS master_clients CASCADE"))
         connection.execute(text("DROP TABLE IF EXISTS products CASCADE"))
         connection.execute(text("DROP TABLE IF EXISTS alembic_version CASCADE"))
 
@@ -87,8 +91,11 @@ def migrated_database(alembic_config: Config) -> Config:
 
 
 @pytest.fixture(autouse=True)
-def clean_products(migrated_database: Config) -> None:
+def clean_tables(migrated_database: Config) -> None:
     with engine.begin() as connection:
+        connection.execute(
+            text("TRUNCATE TABLE master_clients RESTART IDENTITY CASCADE")
+        )
         connection.execute(text("TRUNCATE TABLE products RESTART IDENTITY CASCADE"))
     yield
 
@@ -137,6 +144,11 @@ def other_master_id() -> uuid.UUID:
 
 
 @pytest.fixture()
+def client_id() -> uuid.UUID:
+    return uuid.uuid4()
+
+
+@pytest.fixture()
 def access_token():
     return make_access_token
 
@@ -155,3 +167,33 @@ def auth_headers():
         return {"Authorization": f"Bearer {make_access_token(master_id)}"}
 
     return build
+
+
+@pytest.fixture()
+def glados_api():
+    clients: list[GladosApi] = []
+
+    def build(handler) -> GladosApi:
+        api = GladosApi(
+            "http://glados.test",
+            transport=httpx.MockTransport(handler),
+        )
+        clients.append(api)
+        return api
+
+    yield build
+
+    for api in clients:
+        api.close()
+
+
+@pytest.fixture()
+def glados(glados_api):
+    def build(handler) -> GladosApi:
+        api = glados_api(handler)
+        app.dependency_overrides[get_glados_api] = lambda: api
+        return api
+
+    yield build
+
+    app.dependency_overrides.pop(get_glados_api, None)
